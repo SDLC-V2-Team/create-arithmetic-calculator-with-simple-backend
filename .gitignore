@@ -1,0 +1,16 @@
+# General
+.DS_Store
+Thumbs.db
+*.swo
+*.swp
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS generated files
+*~
+
+# Logs
+*.log

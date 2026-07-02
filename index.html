@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simple Arithmetic Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f5f5f5;
+    }
+    .calculator {
+      width: 320px;
+      background: #222;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+    }
+    #display {
+      width: 100%;
+      height: 60px;
+      background: #333;
+      color: #fff;
+      font-size: 2rem;
+      text-align: right;
+      padding: 10px 15px;
+      margin-bottom: 15px;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    button {
+      height: 60px;
+      font-size: 1.5rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #444;
+      color: #fff;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #555;
+    }
+    button:active {
+      background: #666;
+    }
+    .operator {
+      background: #ff9500;
+    }
+    .operator:hover {
+      background: #e08600;
+    }
+    .operator:active {
+      background: #cc7a00;
+    }
+    .clear {
+      background: #d32f2f;
+    }
+    .clear:hover {
+      background: #b71c1c;
+    }
+    .equals {
+      background: #388e3c;
+      grid-column: span 2;
+    }
+    .equals:hover {
+      background: #2e7d32;
+    }
+    .zero {
+      grid-column: span 2;
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <input id="display" type="text" readonly value="0" aria-label="Calculator display">
+    <div class="buttons">
+      <button class="clear" data-action="clear">C</button>
+      <button class="operator" data-op="add">+</button>
+      <button class="operator" data-op="subtract">−</button>
+      <button class="operator" data-op="multiply">×</button>
+      <button data-digit="7">7</button>
+      <button data-digit="8">8</button>
+      <button data-digit="9">9</button>
+      <button class="operator" data-op="divide">÷</button>
+      <button data-digit="4">4</button>
+      <button data-digit="5">5</button>
+      <button data-digit="6">6</button>
+      <button data-backspace>⌫</button>
+      <button data-digit="1">1</button>
+      <button data-digit="2">2</button>
+      <button data-digit="3">3</button>
+      <button class="equals" data-action="equals">=</button>
+      <button class="zero" data-digit="0">0</button>
+      <button data-digit=".">.</button>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // --- Arithmetic functions (modular, separate) ---
+      function add(a, b) {
+        return a + b;
+      }
+      function subtract(a, b) {
+        return a - b;
+      }
+      function multiply(a, b) {
+        return a * b;
+      }
+      function divide(a, b) {
+        if (b === 0) {
+          return 'Cannot divide by zero';
+        }
+        return a / b;
+      }
+
+      // --- Calculator state ---
+      let currentInput = '';
+      let previousOperand = null;
+      let operator = null;
+      let shouldResetDisplay = false;
+      const display = document.getElementById('display');
+
+      function updateDisplay(value) {
+        display.value = value;
+      }
+
+      function clearAll() {
+        currentInput = '';
+        previousOperand = null;
+        operator = null;
+        shouldResetDisplay = false;
+        updateDisplay('0');
+      }
+
+      function deleteLast() {
+        if (shouldResetDisplay) {
+          clearAll();
+          return;
+        }
+        currentInput = currentInput.slice(0, -1);
+        updateDisplay(currentInput || '0');
+      }
+
+      function inputDigit(digit) {
+        if (shouldResetDisplay) {
+          currentInput = '';
+          shouldResetDisplay = false;
+        }
+        // Prevent multiple decimal points
+        if (digit === '.' && currentInput.includes('.')) return;
+        // Prevent leading zeros (except '0.')
+        if (digit === '0' && currentInput === '0') return;
+        if (currentInput === '0' && digit !== '.') {
+          currentInput = '';
+        }
+        currentInput += digit;
+        updateDisplay(currentInput);
+      }
+
+      function chooseOperator(op) {
+        if (operator && !shouldResetDisplay) {
+          compute();
+        }
+        operator = op;
+        if (currentInput === '') {
+          previousOperand = 0;
+        } else {
+          previousOperand = parseFloat(currentInput);
+        }
+        currentInput = '';
+        shouldResetDisplay = false;
+      }
+
+      function compute() {
+        if (operator === null || previousOperand === null) {
+          return;
+        }
+        let secondOperand = parseFloat(currentInput);
+        if (isNaN(secondOperand)) {
+          updateDisplay('Invalid input');
+          operator = null;
+          previousOperand = null;
+          currentInput = '';
+          return;
+        }
+        let result;
+        switch (operator) {
+          case 'add':
+            result = add(previousOperand, secondOperand);
+            break;
+          case 'subtract':
+            result = subtract(previousOperand, secondOperand);
+            break;
+          case 'multiply':
+            result = multiply(previousOperand, secondOperand);
+            break;
+          case 'divide':
+            result = divide(previousOperand, secondOperand);
+            break;
+          default:
+            result = 'Error';
+        }
+        // Check if result is an error string
+        if (typeof result === 'string') {
+          updateDisplay(result);
+          // Reset state, error persists until clear
+          operator = null;
+          previousOperand = null;
+          currentInput = '';
+        } else {
+          // Format result: avoid floating point noise
+          const formatted = parseFloat(result.toFixed(10)).toString();
+          updateDisplay(formatted);
+          previousOperand = result;
+          currentInput = formatted;
+        }
+        shouldResetDisplay = true;
+      }
+
+      // Event delegation
+      document.querySelector('.buttons').addEventListener('click', function(e) {
+        const button = e.target.closest('button');
+        if (!button) return;
+
+        // Clear button
+        if (button.dataset.action === 'clear') {
+          clearAll();
+          return;
+        }
+
+        // Backspace button
+        if (button.dataset.backspace !== undefined) {
+          deleteLast();
+          return;
+        }
+
+        // Digit or decimal point
+        const digit = button.dataset.digit;
+        if (digit !== undefined) {
+          inputDigit(digit);
+          return;
+        }
+
+        // Operator buttons
+        const op = button.dataset.op;
+        if (op !== undefined) {
+          chooseOperator(op);
+          return;
+        }
+
+        // Equals button
+        if (button.dataset.action === 'equals') {
+          compute();
+          return;
+        }
+      });
+
+      // Keyboard support (optional but nice)
+      document.addEventListener('keydown', function(e) {
+        const key = e.key;
+        if (key >= '0' && key <= '9' || key === '.') {
+          inputDigit(key);
+          e.preventDefault();
+        } else if (key === 'Backspace') {
+          deleteLast();
+          e.preventDefault();
+        } else if (key === 'Escape' || key === 'c' || key === 'C') {
+          clearAll();
+          e.preventDefault();
+        } else if (key === '+' || key === '-') {
+          // Map to operator
+          const opMap = { '+': 'add', '-': 'subtract' };
+          if (opMap[key]) {
+            chooseOperator(opMap[key]);
+            e.preventDefault();
+          }
+        } else if (key === '*') {
+          chooseOperator('multiply');
+          e.preventDefault();
+        } else if (key === '/') {
+          chooseOperator('divide');
+          e.preventDefault();
+        } else if (key === 'Enter' || key === '=') {
+          compute();
+          e.preventDefault();
+        }
+      });
+
+      // Initialize display
+      clearAll();
+    })();
+  </script>
+</body>
+</html>
